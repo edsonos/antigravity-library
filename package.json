@@ -1,0 +1,14 @@
+{
+  "name": "antigravity-library",
+  "version": "0.3.0",
+  "description": "Local project and artifact library plugin for Google Antigravity (MCP Apps).",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test tests/library.test.mjs",
+    "validate": "agy plugin validate --strict ."
+  }
+}

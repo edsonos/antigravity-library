@@ -1,0 +1,17 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.tmp
+
+# Node & Logs
+node_modules/
+npm-debug.log*
+*.log
+
+# Local plugin state / backups
+.antigravity-library/
+.workspace-library/
+*backup*/
+*.zip

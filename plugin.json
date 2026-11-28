@@ -1,0 +1,14 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "antigravity-library",
+  "displayName": "Antigravity Library",
+  "version": "0.3.0",
+  "description": "Local project and artifact library integrated with Google Antigravity, featuring a modern gallery, inspector drawer, fast search, favorites, and one-click chat context attachment.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Abra a biblioteca de arquivos dos meus projetos.",
+    "Mostre as imagens recentes na biblioteca.",
+    "Abra os arquivos favoritos da biblioteca."
+  ],
+  "author": { "name": "Antigravity Library" }
+}

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "library": {
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/scripts/server.mjs"],
+      "cwd": "${PLUGIN_ROOT}"
+    }
+  }
+}
