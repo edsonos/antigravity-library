@@ -55,21 +55,30 @@ const inside = (root, p) => {
 const normalize = s => String(s ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 const limitNum = (n, def, min, max) => (Number.isFinite(n) ? Math.min(max, Math.max(min, Math.floor(n))) : def);
 const blank = () => ({ roots: [], favorites: [] });
-const DEFAULT_APPEARANCE = Object.freeze({ theme: 'host', accent: 'auto', density: 'comfortable', lang: 'en' });
+const DEFAULT_APPEARANCE = Object.freeze({
+  theme: 'host',
+  accent: 'auto',
+  density: 'comfortable',
+  lang: 'en',
+  showFavoritesShortcut: true
+});
 const VALID_LANGS = ['en', 'pt-BR', 'es'];
 
 function validateAppearance(a) {
   const lang = a && a.lang === undefined ? 'en' : a?.lang;
+  const showFavoritesShortcut =
+    a && a.showFavoritesShortcut === undefined ? true : a?.showFavoritesShortcut;
   if (
     !a ||
     !['host', 'light', 'dark'].includes(a.theme) ||
     !(a.accent === 'auto' || (typeof a.accent === 'string' && /^#[0-9a-f]{6}$/i.test(a.accent))) ||
     !['comfortable', 'compact'].includes(a.density) ||
-    !VALID_LANGS.includes(lang)
+    !VALID_LANGS.includes(lang) ||
+    typeof showFavoritesShortcut !== 'boolean'
   ) {
     throw Error('Invalid appearance configuration.');
   }
-  return { theme: a.theme, accent: a.accent.toLowerCase(), density: a.density, lang };
+  return { theme: a.theme, accent: a.accent.toLowerCase(), density: a.density, lang, showFavoritesShortcut };
 }
 
 // Run only bundled, fixed PowerShell code. User paths are passed through the environment,

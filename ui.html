@@ -815,6 +815,57 @@ select:hover { border-color: color-mix(in srgb, var(--ink) 22%, var(--line)); }
 .appearance-error { font-size: 12px; margin-top: 8px; color: var(--danger); }
 .appearance-note { margin-top: 10px; }
 
+/* Toggle switch */
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 40px;
+  height: 22px;
+  flex: none;
+  cursor: pointer;
+}
+.switch input {
+  position: absolute;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.switch-track {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  transition: background-color .16s ease, border-color .16s ease;
+  position: relative;
+}
+.switch-track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--raised);
+  box-shadow: var(--shadow-sm);
+  transition: transform .16s ease;
+}
+.switch input:checked + .switch-track {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.switch input:checked + .switch-track::after {
+  transform: translateX(18px);
+}
+.switch input:focus-visible + .switch-track {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 /* Context menu & Toast */
 .menu { position: fixed; z-index: 40; min-width: 215px; max-width: calc(100vw - 16px); padding: 5px; background: var(--raised); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow-lg); }
 .menu button { display: flex; width: 100%; justify-content: flex-start; border: none; gap: 9px; text-align: left; white-space: normal; padding: 7px 9px; border-radius: 6px; min-height: 30px; }
@@ -871,7 +922,7 @@ select:hover { border-color: color-mix(in srgb, var(--ink) 22%, var(--line)); }
     <div class="brand">
       <div class="brand-icon" id="brandIcon"></div>
       <span id="brandTitle">Library</span>
-      <span class="brand-badge">0.4</span>
+      <span class="brand-badge">0.5</span>
     </div>
 
     <div class="nav-group">
@@ -1082,6 +1133,17 @@ select:hover { border-color: color-mix(in srgb, var(--ink) 22%, var(--line)); }
       </select>
     </div>
 
+    <div class="appearance-row">
+      <div>
+        <label for="favShortcutToggle" id="favShortcutLabel">Sidebar Favorites shortcut</label>
+        <p class="small" id="favShortcutDesc">Show a dedicated Favorites shortcut in Antigravity's sidebar.</p>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="favShortcutToggle" checked>
+        <span class="switch-track"></span>
+      </label>
+    </div>
+
     <p class="small appearance-note" id="appearanceNote">Changes are previewed live here. Save to keep them across sessions.</p>
     <div class="appearance-error" id="appearanceError" role="alert" hidden></div>
     <div class="appearance-actions">
@@ -1163,6 +1225,8 @@ const I18N = {
     densityDesc: 'Adjust spacing between files and controls.',
     densityComfortable: 'Comfortable',
     densityCompact: 'Compact',
+    favShortcutLabel: 'Sidebar Favorites shortcut',
+    favShortcutDesc: "Show a dedicated Favorites shortcut in Antigravity's sidebar.",
     appearanceNote: 'Changes are previewed live here. Save to keep them across sessions.',
     resetDefaults: 'Reset defaults',
     appearanceSaved: 'Settings saved.',
@@ -1332,6 +1396,8 @@ const I18N = {
     densityDesc: 'Ajusta o espaço entre arquivos e controles.',
     densityComfortable: 'Confortável',
     densityCompact: 'Compacta',
+    favShortcutLabel: 'Atalho Favoritos na barra lateral',
+    favShortcutDesc: 'Exibe um atalho dedicado para Favoritos na barra lateral do Antigravity.',
     appearanceNote: 'As mudanças são pré-visualizadas aqui. Salve para manter nas próximas sessões.',
     resetDefaults: 'Restaurar padrão',
     appearanceSaved: 'Ajustes salvos.',
@@ -1501,6 +1567,8 @@ const I18N = {
     densityDesc: 'Ajusta el espaciado entre archivos y controles.',
     densityComfortable: 'Cómoda',
     densityCompact: 'Compacta',
+    favShortcutLabel: 'Acceso directo a Favoritos en la barra lateral',
+    favShortcutDesc: 'Muestra un acceso directo a Favoritos en la barra lateral de Antigravity.',
     appearanceNote: 'Los cambios se previsualizan aquí. Guarda para mantenerlos en próximas sesiones.',
     resetDefaults: 'Restaurar valores',
     appearanceSaved: 'Ajustes guardados.',
@@ -1691,7 +1759,13 @@ const attachedFiles = new Map();
 let lastClickedIndex = -1;
 
 // Appearance & Language state
-const DEFAULT_APPEARANCE = Object.freeze({ theme: 'host', accent: 'auto', density: 'comfortable', lang: 'en' });
+const DEFAULT_APPEARANCE = Object.freeze({
+  theme: 'host',
+  accent: 'auto',
+  density: 'comfortable',
+  lang: 'en',
+  showFavoritesShortcut: true
+});
 const colorValues = ['auto', '#3b82f6', '#64748b', '#10b981', '#8b5cf6', '#f59e0b', '#ec4899'];
 const mediaTheme = matchMedia('(prefers-color-scheme: dark)');
 let hostTheme = mediaTheme.matches ? 'dark' : 'light';
@@ -1705,7 +1779,8 @@ function cleanAppearance(a = {}) {
     theme: ['host', 'light', 'dark'].includes(a.theme) ? a.theme : 'host',
     accent: validAccent(a.accent) ? a.accent.toLowerCase() : 'auto',
     density: a.density === 'compact' ? 'compact' : 'comfortable',
-    lang: validLang(a.lang) ? a.lang : 'en'
+    lang: validLang(a.lang) ? a.lang : 'en',
+    showFavoritesShortcut: a.showFavoritesShortcut !== false
   };
 }
 
@@ -1804,6 +1879,8 @@ function applyStaticTranslations() {
   $('densityDesc').textContent = t.densityDesc;
   $('densityComfortable').textContent = t.densityComfortable;
   $('densityCompact').textContent = t.densityCompact;
+  $('favShortcutLabel').textContent = t.favShortcutLabel;
+  $('favShortcutDesc').textContent = t.favShortcutDesc;
   $('appearanceNote').textContent = t.appearanceNote;
   $('resetAppearance').textContent = t.resetDefaults;
   $('cancelAppearance').textContent = t.cancel;
@@ -1900,6 +1977,7 @@ function renderAppearanceControls() {
   $('langChoice').value = draftAppearance.lang;
   $('themeChoice').value = draftAppearance.theme;
   $('densityChoice').value = draftAppearance.density;
+  $('favShortcutToggle').checked = draftAppearance.showFavoritesShortcut !== false;
   const hex = draftAppearance.accent === 'auto' ? '' : draftAppearance.accent.toUpperCase();
   $('accentHex').value = hex;
   $('accentHex').setAttribute('aria-invalid', 'false');
@@ -1992,6 +2070,10 @@ function initAppearance() {
   };
   $('densityChoice').onchange = () => {
     draftAppearance.density = $('densityChoice').value;
+    renderAppearanceControls();
+  };
+  $('favShortcutToggle').onchange = () => {
+    draftAppearance.showFavoritesShortcut = $('favShortcutToggle').checked;
     renderAppearanceControls();
   };
   $('accentPicker').oninput = () => selectAccent($('accentPicker').value);
@@ -3220,7 +3302,7 @@ async function start() {
     const r = await send(
       'ui/initialize',
       {
-        appInfo: { name: 'antigravity-library', version: '0.4.0' },
+        appInfo: { name: 'antigravity-library', version: '0.5.0' },
         appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] },
         protocolVersion: '2026-01-26'
       },

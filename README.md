@@ -11,7 +11,7 @@ Catalog your local project folders without copying files, browse images, documen
 ## Highlights
 
 - **Deep Google Antigravity Integration**
-  - **Sidebar & Side Pane Entrypoints:** Direct access to **Library** (`open_library`) and **Favorites** (`open_favorites`) from both the left sidebar (`global`) and the conversation side pane `+` menu (`aux_pane`).
+  - **Sidebar & Side Pane Entrypoints:** Direct access to **Library** (`open_library`) and an optional **Favorites** (`open_favorites`) shortcut in both the left sidebar (`global`) and the conversation side pane `+` menu (`aux_pane`) — toggleable in **Settings & Appearance**.
   - **One-Click Chat Context Attachment:** Uses `ui/update-model-context` with `resource_link` (`library://file/{id}`) so you can attach one or multiple files to your next prompt without exposing your entire disk to the model.
   - **Ask the Agent / New Conversation:** Send a file directly to the active conversation or launch a new background conversation (`com.google.antigravity/message` with `target: "new"`).
   - **Open in Antigravity:** Open workspace files directly in an Antigravity side-pane file tab (`com.google.antigravity/toggle-aux-pane`).

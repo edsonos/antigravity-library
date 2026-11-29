@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "antigravity-library",
   "displayName": "Antigravity Library",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Local project and artifact library integrated with Google Antigravity, featuring a modern gallery, inspector drawer, fast search, favorites, multilingual UI (EN/PT-BR/ES), and one-click chat context attachment.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [

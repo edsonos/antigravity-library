@@ -2,6 +2,11 @@
 
 All notable changes to **Antigravity Library** are documented in this file.
 
+## [0.5.0] - 2026-11-28
+
+### Added
+- **Optional Sidebar Favorites Shortcut:** Added a **Sidebar Favorites shortcut** toggle inside **Settings & Appearance** (`showFavoritesShortcut` persisted in `PLUGIN_DATA/appearance.json`). Turning it on/off dynamically adds or removes the `open_favorites` entrypoint from `tools/list` and emits `notifications/tools/list_changed`.
+
 ## [0.4.0] - 2026-11-28
 
 ### Added

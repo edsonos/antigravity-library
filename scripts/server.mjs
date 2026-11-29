@@ -103,7 +103,8 @@ const appTools = [
         theme: { type: 'string', enum: ['host', 'light', 'dark'] },
         accent: { type: 'string', pattern: '^(auto|#[0-9a-fA-F]{6})$' },
         density: { type: 'string', enum: ['comfortable', 'compact'] },
-        lang: { type: 'string', enum: ['en', 'pt-BR', 'es'] }
+        lang: { type: 'string', enum: ['en', 'pt-BR', 'es'] },
+        showFavoritesShortcut: { type: 'boolean' }
       },
       ['theme', 'accent', 'density']
     ),
@@ -111,8 +112,12 @@ const appTools = [
   )
 ];
 
-const allTools = [...publicTools, ...appTools];
 let supportsUi = false;
+
+async function getPublicTools() {
+  const appearance = await lib.getAppearance().catch(() => ({ showFavoritesShortcut: true }));
+  return appearance.showFavoritesShortcut !== false ? [openLibraryTool, openFavoritesTool] : [openLibraryTool];
+}
 
 const response = (data, text = 'Operation completed in Antigravity Library.') => ({
   content: [{ type: 'text', text }],
@@ -151,8 +156,14 @@ async function call(name, a) {
   switch (name) {
     case 'get_appearance':
       return response(await lib.getAppearance());
-    case 'set_appearance':
-      return response(await lib.setAppearance(a));
+    case 'set_appearance': {
+      const prev = await lib.getAppearance().catch(() => ({ showFavoritesShortcut: true }));
+      const saved = await lib.setAppearance(a);
+      if (prev.showFavoritesShortcut !== saved.showFavoritesShortcut) {
+        send({ jsonrpc: '2.0', method: 'notifications/tools/list_changed' });
+      }
+      return response(saved);
+    }
     case 'list_files':
       return response(await lib.list(a));
     case 'pick_folder':
@@ -189,16 +200,18 @@ async function handle(m) {
           protocolVersion: ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25'].includes(p.protocolVersion)
             ? p.protocolVersion
             : '2025-11-25',
-          capabilities: { tools: {}, resources: {} },
-          serverInfo: { name: 'antigravity-library', version: '0.4.0' }
+          capabilities: { tools: { listChanged: true }, resources: {} },
+          serverInfo: { name: 'antigravity-library', version: '0.5.0' }
         };
         break;
       case 'ping':
         result = {};
         break;
-      case 'tools/list':
-        result = { tools: supportsUi ? allTools : publicTools };
+      case 'tools/list': {
+        const pub = await getPublicTools();
+        result = { tools: supportsUi ? [...pub, ...appTools] : pub };
         break;
+      }
       case 'resources/list':
         result = {
           resources: [

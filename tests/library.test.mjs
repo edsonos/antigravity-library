@@ -71,15 +71,28 @@ test('index, filters, preview, rename, batch favorites, resources, and removal',
     await lib.favoriteMany([md.id, image.id], true);
     assert.equal((await lib.list({ type: 'favorites' })).total, 2);
 
-    // Default appearance includes English language and backward compatibility
-    assert.deepEqual(await lib.getAppearance(), { theme: 'host', accent: 'auto', density: 'comfortable', lang: 'en' });
-    await lib.setAppearance({ theme: 'dark', accent: '#3b82f6', density: 'compact', lang: 'pt-BR' });
-    assert.deepEqual(await lib.getAppearance(), { theme: 'dark', accent: '#3b82f6', density: 'compact', lang: 'pt-BR' });
-    await lib.setAppearance({ theme: 'light', accent: 'auto', density: 'comfortable', lang: 'es' });
+    // Default appearance includes English language, sidebar shortcut, and backward compatibility
+    assert.deepEqual(await lib.getAppearance(), {
+      theme: 'host',
+      accent: 'auto',
+      density: 'comfortable',
+      lang: 'en',
+      showFavoritesShortcut: true
+    });
+    await lib.setAppearance({ theme: 'dark', accent: '#3b82f6', density: 'compact', lang: 'pt-BR', showFavoritesShortcut: false });
+    assert.deepEqual(await lib.getAppearance(), {
+      theme: 'dark',
+      accent: '#3b82f6',
+      density: 'compact',
+      lang: 'pt-BR',
+      showFavoritesShortcut: false
+    });
+    await lib.setAppearance({ theme: 'light', accent: 'auto', density: 'comfortable', lang: 'es', showFavoritesShortcut: true });
     assert.equal((await lib.getAppearance()).lang, 'es');
-    // Legacy appearance.json without lang field defaults to 'en'
+    // Legacy appearance.json without lang or showFavoritesShortcut defaults cleanly
     await fs.writeFile(path.join(f.data, 'appearance.json'), JSON.stringify({ theme: 'dark', accent: 'auto', density: 'comfortable' }));
     assert.equal((await lib.getAppearance()).lang, 'en');
+    assert.equal((await lib.getAppearance()).showFavoritesShortcut, true);
 
     await lib.favorite(image.id, false);
     assert.equal((await lib.list({ type: 'favorites' })).total, 1);
@@ -130,9 +143,14 @@ test('stdio protocol: initialization, entrypoints, resources, calls and non-UI g
   });
   let next = 0;
   const pending = new Map();
+  const notifications = [];
   const rl = createInterface({ input: p.stdout });
   rl.on('line', line => {
     const m = JSON.parse(line);
+    if (m.id === undefined && m.method) {
+      notifications.push(m.method);
+      return;
+    }
     pending.get(m.id)?.(m);
     pending.delete(m.id);
   });
@@ -154,7 +172,8 @@ test('stdio protocol: initialization, entrypoints, resources, calls and non-UI g
       clientInfo: { name: 'test', version: '1' }
     });
     assert.equal(init.result.serverInfo.name, 'antigravity-library');
-    assert.equal(init.result.serverInfo.version, '0.4.0');
+    assert.equal(init.result.serverInfo.version, '0.5.0');
+    assert.equal(init.result.capabilities.tools.listChanged, true);
     assert.equal((await call('tools/list')).result.tools.length, 2);
     assert.equal((await call('tools/call', { name: 'list_files', arguments: {} })).result.isError, true);
 
@@ -193,6 +212,25 @@ test('stdio protocol: initialization, entrypoints, resources, calls and non-UI g
 
     const favRes = await call('tools/call', { name: 'open_favorites', arguments: {} });
     assert.deepEqual(favRes.result.structuredContent.initialFilter, { type: 'favorites' });
+
+    // Toggle Favorites sidebar shortcut off -> emits tools/list_changed and hides open_favorites
+    await call('tools/call', {
+      name: 'set_appearance',
+      arguments: { theme: 'host', accent: 'auto', density: 'comfortable', lang: 'en', showFavoritesShortcut: false }
+    });
+    assert.ok(notifications.includes('notifications/tools/list_changed'));
+    const toolsHidden = (await call('tools/list')).result.tools;
+    assert.equal(toolsHidden.length, 12);
+    assert.equal(toolsHidden.some(t => t.name === 'open_favorites'), false);
+
+    // Toggle back on -> restores open_favorites
+    await call('tools/call', {
+      name: 'set_appearance',
+      arguments: { theme: 'host', accent: 'auto', density: 'comfortable', lang: 'en', showFavoritesShortcut: true }
+    });
+    const toolsRestored = (await call('tools/list')).result.tools;
+    assert.equal(toolsRestored.length, 13);
+    assert.equal(toolsRestored.some(t => t.name === 'open_favorites'), true);
   } finally {
     p.kill();
     rl.close();
