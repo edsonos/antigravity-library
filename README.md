@@ -11,7 +11,7 @@ Catalog your local project folders without copying files, browse images, documen
 ## Highlights
 
 - **Deep Google Antigravity Integration**
-  - **Sidebar & Side Pane Entrypoints:** Direct access to **Biblioteca** (`open_library`) and **Favoritos** (`open_favorites`) from both the left sidebar (`global`) and the conversation side pane `+` menu (`aux_pane`).
+  - **Sidebar & Side Pane Entrypoints:** Direct access to **Library** (`open_library`) and **Favorites** (`open_favorites`) from both the left sidebar (`global`) and the conversation side pane `+` menu (`aux_pane`).
   - **One-Click Chat Context Attachment:** Uses `ui/update-model-context` with `resource_link` (`library://file/{id}`) so you can attach one or multiple files to your next prompt without exposing your entire disk to the model.
   - **Ask the Agent / New Conversation:** Send a file directly to the active conversation or launch a new background conversation (`com.google.antigravity/message` with `target: "new"`).
   - **Open in Antigravity:** Open workspace files directly in an Antigravity side-pane file tab (`com.google.antigravity/toggle-aux-pane`).
@@ -26,6 +26,7 @@ Catalog your local project folders without copying files, browse images, documen
     - **Code & Text:** Syntax-clean monospace view with line numbers and 1-click content copy (first 64 KiB).
   - **Multi-Select & Batch Actions:** Hover checkboxes (`Ctrl+Click` / `Shift+Click`) with a floating action bar to batch-attach files to chat, batch-favorite, or copy paths.
   - **Project Management:** Per-project file counts in the sidebar, inline project alias renaming (without renaming folders on disk), and 2-step safe removal.
+  - **Multilingual UI & Language Switcher:** Defaults to **English**, with instant switching to **Português (Brasil)** and **Español** directly from the top bar or Settings, persisted in `PLUGIN_DATA/appearance.json`.
   - **Appearance Customization:** Override theme (Host / Light / Dark), pick an accent color (Auto, presets, or custom `#RRGGBB`), and switch between **Comfortable** and **Compact** density — persisted in `PLUGIN_DATA/appearance.json`.
 
 ---
@@ -60,8 +61,8 @@ agy plugin list
 ```
 
 3. Open the **Antigravity App**, go to **Customizations > Installed**, and confirm **Antigravity Library** and its MCP server `library` are enabled.
-4. Open **Plugins > Biblioteca** or **Plugins > Favoritos** from the left sidebar (or from the `+` menu in any conversation's side pane).
-5. Click **Adicionar pasta** to register one or more local project folders.
+4. Open **Plugins > Library** or **Plugins > Favorites** from the left sidebar (or from the `+` menu in any conversation's side pane).
+5. Click **Add folder** to register one or more local project folders. Use the top-bar language selector (`EN` / `PT-BR` / `ES`) at any time to switch languages.
 
 ---
 
@@ -103,8 +104,8 @@ antigravity-library/
 ### MCP Protocol Surface
 
 - **Public Entrypoint Tools:**
-  - `open_library({ query?, type?, project?, sort? })` — Entrypoints: `global` ("Biblioteca"), `aux_pane` ("Biblioteca")
-  - `open_favorites()` — Entrypoints: `global` ("Favoritos"), `aux_pane` ("Favoritos")
+  - `open_library({ query?, type?, project?, sort? })` — Entrypoints: `global` ("Library"), `aux_pane` ("Library")
+  - `open_favorites()` — Entrypoints: `global` ("Favorites"), `aux_pane` ("Favorites")
 - **App-Only Tools (`visibility: ["app"]`):**
   - `list_files`, `pick_folder`, `rename_folder`, `remove_folder`, `set_favorite`, `set_favorites_batch`, `get_preview`, `reveal_file`, `open_external`, `get_appearance`, `set_appearance`
 - **Resources & Resource Templates:**

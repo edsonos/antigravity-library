@@ -71,6 +71,16 @@ test('index, filters, preview, rename, batch favorites, resources, and removal',
     await lib.favoriteMany([md.id, image.id], true);
     assert.equal((await lib.list({ type: 'favorites' })).total, 2);
 
+    // Default appearance includes English language and backward compatibility
+    assert.deepEqual(await lib.getAppearance(), { theme: 'host', accent: 'auto', density: 'comfortable', lang: 'en' });
+    await lib.setAppearance({ theme: 'dark', accent: '#3b82f6', density: 'compact', lang: 'pt-BR' });
+    assert.deepEqual(await lib.getAppearance(), { theme: 'dark', accent: '#3b82f6', density: 'compact', lang: 'pt-BR' });
+    await lib.setAppearance({ theme: 'light', accent: 'auto', density: 'comfortable', lang: 'es' });
+    assert.equal((await lib.getAppearance()).lang, 'es');
+    // Legacy appearance.json without lang field defaults to 'en'
+    await fs.writeFile(path.join(f.data, 'appearance.json'), JSON.stringify({ theme: 'dark', accent: 'auto', density: 'comfortable' }));
+    assert.equal((await lib.getAppearance()).lang, 'en');
+
     await lib.favorite(image.id, false);
     assert.equal((await lib.list({ type: 'favorites' })).total, 1);
 
@@ -144,7 +154,7 @@ test('stdio protocol: initialization, entrypoints, resources, calls and non-UI g
       clientInfo: { name: 'test', version: '1' }
     });
     assert.equal(init.result.serverInfo.name, 'antigravity-library');
-    assert.equal(init.result.serverInfo.version, '0.3.0');
+    assert.equal(init.result.serverInfo.version, '0.4.0');
     assert.equal((await call('tools/list')).result.tools.length, 2);
     assert.equal((await call('tools/call', { name: 'list_files', arguments: {} })).result.isError, true);
 
@@ -157,8 +167,9 @@ test('stdio protocol: initialization, entrypoints, resources, calls and non-UI g
     assert.equal(tools.length, 13);
     assert.equal(tools[0].name, 'open_library');
     assert.equal(tools[0]._meta['com.google.antigravity/ui'].entrypoints[0].type, 'global');
+    assert.equal(tools[0]._meta['com.google.antigravity/ui'].entrypoints[0].title, 'Library');
     assert.equal(tools[1].name, 'open_favorites');
-    assert.equal(tools[1]._meta['com.google.antigravity/ui'].entrypoints[0].title, 'Favoritos');
+    assert.equal(tools[1]._meta['com.google.antigravity/ui'].entrypoints[0].title, 'Favorites');
     assert.deepEqual(tools[2]._meta.ui.visibility, ['app']);
 
     const templates = (await call('resources/templates/list')).result.resourceTemplates;

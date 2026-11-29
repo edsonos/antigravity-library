@@ -2,6 +2,12 @@
 
 All notable changes to **Antigravity Library** are documented in this file.
 
+## [0.4.0] - 2026-11-28
+
+### Added
+- **Full Internationalization (i18n):** Translated the entire plugin (UI, sidebar entrypoints, tool descriptions, suggested prompts, and backend messages) to **English** as the default language.
+- **Language Selector:** Added an instant language switcher (`EN` / `PT-BR` / `ES`) in the top bar and inside **Settings & Appearance**, supporting **English**, **Português (Brasil)**, and **Español**, persisted in `PLUGIN_DATA/appearance.json` with full backward compatibility.
+
 ## [0.3.0] - 2026-11-28
 
 ### Added

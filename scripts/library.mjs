@@ -55,18 +55,21 @@ const inside = (root, p) => {
 const normalize = s => String(s ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 const limitNum = (n, def, min, max) => (Number.isFinite(n) ? Math.min(max, Math.max(min, Math.floor(n))) : def);
 const blank = () => ({ roots: [], favorites: [] });
-const DEFAULT_APPEARANCE = Object.freeze({ theme: 'host', accent: 'auto', density: 'comfortable' });
+const DEFAULT_APPEARANCE = Object.freeze({ theme: 'host', accent: 'auto', density: 'comfortable', lang: 'en' });
+const VALID_LANGS = ['en', 'pt-BR', 'es'];
 
 function validateAppearance(a) {
+  const lang = a && a.lang === undefined ? 'en' : a?.lang;
   if (
     !a ||
     !['host', 'light', 'dark'].includes(a.theme) ||
     !(a.accent === 'auto' || (typeof a.accent === 'string' && /^#[0-9a-f]{6}$/i.test(a.accent))) ||
-    !['comfortable', 'compact'].includes(a.density)
+    !['comfortable', 'compact'].includes(a.density) ||
+    !VALID_LANGS.includes(lang)
   ) {
-    throw Error('Configuracao de aparencia invalida.');
+    throw Error('Invalid appearance configuration.');
   }
-  return { theme: a.theme, accent: a.accent.toLowerCase(), density: a.density };
+  return { theme: a.theme, accent: a.accent.toLowerCase(), density: a.density, lang };
 }
 
 // Run only bundled, fixed PowerShell code. User paths are passed through the environment,
@@ -112,7 +115,7 @@ export class Library {
       };
     } catch (e) {
       if (e.code !== 'ENOENT') {
-        throw Error('Nao foi possivel ler library.json. Preserve o arquivo e corrija a configuracao: ' + e.message);
+        throw Error('Could not read library.json. Preserve the file and fix the configuration: ' + e.message);
       }
     }
   }
@@ -139,7 +142,7 @@ export class Library {
       return validateAppearance(JSON.parse(await fs.readFile(this.appearancePath, 'utf8')));
     } catch (e) {
       if (e.code === 'ENOENT') return { ...DEFAULT_APPEARANCE };
-      throw Error('Nao foi possivel ler appearance.json: ' + e.message);
+      throw Error('Could not read appearance.json: ' + e.message);
     }
   }
 
@@ -165,16 +168,16 @@ export class Library {
     await this.ready;
     const real = await fs.realpath(folder);
     const st = await fs.stat(real);
-    if (!st.isDirectory()) throw Error('Selecione uma pasta.');
+    if (!st.isDirectory()) throw Error('Select a folder.');
     if (key(real) === key(path.parse(real).root) || key(real) === key(os.homedir())) {
-      throw Error('Escolha uma pasta de projeto, nao o disco inteiro ou a pasta de usuario.');
+      throw Error('Choose a project folder, not the entire drive or user home directory.');
     }
-    if (windows && real.startsWith('\\\\')) throw Error('Pastas de rede nao sao suportadas nesta versao.');
-    if (this.state.roots.some(r => key(r.path) === key(real))) throw Error('Esta pasta ja esta na biblioteca.');
+    if (windows && real.startsWith('\\\\')) throw Error('Network shares are not supported in this version.');
+    if (this.state.roots.some(r => key(r.path) === key(real))) throw Error('This folder is already in the library.');
     if (this.state.roots.some(r => inside(r.path, real) || inside(real, r.path))) {
-      throw Error('Escolha uma pasta que nao esteja dentro de outra pasta cadastrada.');
+      throw Error('Choose a folder that is not inside another registered folder.');
     }
-    if (this.state.roots.length >= 40) throw Error('Limite de 40 pastas.');
+    if (this.state.roots.length >= 40) throw Error('Maximum limit of 40 folders reached.');
     const root = {
       id: randomUUID(),
       path: real,
@@ -190,9 +193,9 @@ export class Library {
   async renameRoot(id, name) {
     await this.ready;
     const root = this.state.roots.find(r => r.id === id);
-    if (!root) throw Error('Pasta nao encontrada.');
+    if (!root) throw Error('Folder not found.');
     const clean = String(name ?? '').trim().slice(0, 100);
-    if (!clean) throw Error('Informe um nome valido para a pasta.');
+    if (!clean) throw Error('Enter a valid folder name.');
     root.name = clean;
     await this.save();
     for (const f of this.files) {
@@ -202,8 +205,8 @@ export class Library {
   }
 
   async pickRoot(name) {
-    if (!windows) throw Error('O seletor nativo desta versao requer Windows.');
-    if (this.picking) throw Error('Ja existe um seletor de pastas aberto.');
+    if (!windows) throw Error('The native folder picker requires Windows.');
+    if (this.picking) throw Error('A folder picker is already open.');
     this.picking = true;
     try {
       const { stdout } = await powershell('pick-folder.ps1', '', {}, { timeout: 110000, maxBuffer: 32768 });
@@ -218,7 +221,7 @@ export class Library {
   async removeRoot(id) {
     await this.ready;
     const old = this.state.roots.find(r => r.id === id);
-    if (!old) throw Error('Pasta nao encontrada.');
+    if (!old) throw Error('Folder not found.');
     this.state.roots = this.state.roots.filter(r => r.id !== id);
     const drop = new Set(this.files.filter(f => f.rootId === id).map(f => f.id));
     this.state.favorites = this.state.favorites.filter(f => !drop.has(f));
@@ -259,7 +262,7 @@ export class Library {
         const real = await fs.realpath(root.path);
         if (key(real) !== key(root.path)) throw Error('Pasta redirecionada');
       } catch {
-        warnings.push('Pasta indisponivel: ' + root.name);
+        warnings.push('Unavailable folder: ' + root.name);
         continue;
       }
       const queue = [{ dir: root.path, depth: 0 }];
@@ -313,10 +316,10 @@ export class Library {
           }
         }
       }
-      if (skipped) warnings.push(`${root.name}: ${skipped} entrada(s) inacessiveis.`);
+      if (skipped) warnings.push(`${root.name}: ${skipped} inaccessible entry(ies).`);
     }
     if (capped()) {
-      warnings.push('Limite de indexacao atingido (12 mil arquivos, 70 mil entradas ou 18 segundos). Use pastas menores.');
+      warnings.push('Indexing limit reached (12,000 files, 70,000 entries, or 18 seconds). Use smaller folders.');
     }
     this.files = files;
     this.byId = new Map(files.map(f => [f.id, f]));
@@ -382,16 +385,16 @@ export class Library {
   async safeFile(id) {
     await this.scan();
     const f = this.byId.get(id);
-    if (!f) throw Error('Arquivo nao encontrado. Atualize a biblioteca.');
+    if (!f) throw Error('File not found. Refresh the library.');
     const root = this.state.roots.find(r => r.id === f.rootId);
-    if (!root) throw Error('Pasta removida.');
+    if (!root) throw Error('Folder removed.');
     const realRoot = await fs.realpath(root.path);
     const real = await fs.realpath(f.path);
     if (key(realRoot) !== key(root.path) || key(real) !== key(f.path) || !inside(realRoot, real)) {
-      throw Error('Arquivo fora da pasta cadastrada ou redirecionado.');
+      throw Error('File is outside the registered folder or redirected.');
     }
     const st = await fs.lstat(real);
-    if (!st.isFile() || st.isSymbolicLink()) throw Error('Arquivo invalido.');
+    if (!st.isFile() || st.isSymbolicLink()) throw Error('Invalid file.');
     return { ...f, size: st.size, modified: st.mtimeMs };
   }
 
@@ -406,7 +409,7 @@ export class Library {
   }
 
   async favoriteMany(ids, value) {
-    if (!Array.isArray(ids) || !ids.length) throw Error('Nenhum arquivo informado.');
+    if (!Array.isArray(ids) || !ids.length) throw Error('No files specified.');
     const unique = [...new Set(ids.filter(x => typeof x === 'string'))].slice(0, 100);
     const set = new Set(this.state.favorites);
     let count = 0;
@@ -426,7 +429,7 @@ export class Library {
     const max = small ? 384 * 1024 : 4 * 1024 * 1024;
     if (mime[f.ext] && f.size <= (f.ext === 'svg' ? Math.min(max, 256 * 1024) : max)) {
       const buf = await fs.readFile(f.path);
-      if (buf.length > max) return { unavailable: 'Arquivo grande demais.' };
+      if (buf.length > max) return { unavailable: 'File is too large for preview.' };
       return { kind: 'image', mime: mime[f.ext], base64: buf.toString('base64') };
     }
     if (mime[f.ext] && windows && ['png', 'jpg', 'jpeg', 'gif', 'bmp'].includes(f.ext) && f.size <= 40 * 1024 * 1024) {
@@ -446,7 +449,7 @@ export class Library {
         if (this.thumbs.size > 80) this.thumbs.delete(this.thumbs.keys().next().value);
         return data;
       } catch {
-        return { unavailable: 'Miniatura indisponivel. Abra o original.' };
+        return { unavailable: 'Thumbnail unavailable. Open the original file.' };
       }
     }
     if (!small && textExt.has(f.ext)) {
@@ -459,7 +462,7 @@ export class Library {
         await fd.close();
       }
     }
-    return { unavailable: 'Sem previa neste formato ou tamanho. Abra o original.' };
+    return { unavailable: 'No preview available for this format or size. Open the original file.' };
   }
 
   async readResource(id) {
@@ -472,7 +475,7 @@ export class Library {
         const b = Buffer.alloc(Math.min(f.size, limit));
         const { bytesRead } = await fd.read(b, 0, b.length, 0);
         const body = b.subarray(0, bytesRead).toString('utf8');
-        const suffix = f.size > bytesRead ? `\n\n[Truncado aos primeiros 256 KiB. Caminho completo: ${f.path}]` : '';
+        const suffix = f.size > bytesRead ? `\n\n[Truncated to first 256 KiB. Full path: ${f.path}]` : '';
         return { uri: resourceUri, mimeType: 'text/plain; charset=utf-8', text: body + suffix };
       } finally {
         await fd.close();
@@ -485,14 +488,14 @@ export class Library {
     return {
       uri: resourceUri,
       mimeType: 'text/plain; charset=utf-8',
-      text: `Arquivo: ${f.name}\nProjeto: ${f.project}\nCaminho: ${f.path}\nTipo: ${f.type} (.${f.ext})\nTamanho: ${f.size} bytes\nModificado: ${new Date(f.modified).toISOString()}`
+      text: `File: ${f.name}\nProject: ${f.project}\nPath: ${f.path}\nType: ${f.type} (.${f.ext})\nSize: ${f.size} bytes\nModified: ${new Date(f.modified).toISOString()}`
     };
   }
 
   async locate(id, open = false) {
     const f = await this.safeFile(id);
-    if (!windows) throw Error('Esta acao requer Windows.');
-    if (open && !f.external) throw Error('Use Abrir no Antigravity para este tipo de arquivo.');
+    if (!windows) throw Error('This action requires Windows.');
+    if (open && !f.external) throw Error('Use Open in Antigravity for this file type.');
     const args = open ? [f.path] : ['/select,' + f.path];
     await new Promise((resolve, reject) => {
       const p = spawn('explorer.exe', args, { shell: false, windowsHide: true, detached: true, stdio: 'ignore' });

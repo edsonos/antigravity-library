@@ -29,24 +29,24 @@ const helper = (name, description, inputSchema, readOnlyHint = true) => ({
 const openLibraryTool = {
   name: 'open_library',
   description:
-    'Abre a interface local da biblioteca de projetos e artefatos, opcionalmente filtrada por busca, categoria, projeto ou ordenação, sem enviar lista de arquivos ao modelo.',
+    'Opens the local project and artifact library UI, optionally filtered by query, category, project, or sort order, without sending the file list to the model.',
   inputSchema: schema({
-    query: { type: 'string', description: 'Termo opcional de busca inicial.' },
+    query: { type: 'string', description: 'Optional initial search query.' },
     type: {
       type: 'string',
       enum: ['all', 'images', 'documents', 'spreadsheets', 'presentations', 'media', 'code', 'archives', 'favorites'],
-      description: 'Categoria inicial opcional.'
+      description: 'Optional initial category filter.'
     },
-    project: { type: 'string', description: 'Nome ou ID opcional do projeto.' },
-    sort: { type: 'string', enum: ['modified', 'name', 'size'], description: 'Ordenação inicial opcional.' }
+    project: { type: 'string', description: 'Optional project name or folder ID.' },
+    sort: { type: 'string', enum: ['modified', 'name', 'size'], description: 'Optional initial sort order.' }
   }),
   annotations: { readOnlyHint: true },
   _meta: {
     ui: { resourceUri: uri },
     'com.google.antigravity/ui': {
       entrypoints: [
-        { type: 'global', title: 'Biblioteca' },
-        { type: 'aux_pane', title: 'Biblioteca' }
+        { type: 'global', title: 'Library' },
+        { type: 'aux_pane', title: 'Library' }
       ]
     }
   }
@@ -54,15 +54,15 @@ const openLibraryTool = {
 
 const openFavoritesTool = {
   name: 'open_favorites',
-  description: 'Abre a biblioteca local diretamente nos arquivos favoritos, sem enviar lista de arquivos ao modelo.',
+  description: 'Opens the local library directly filtered to favorite files, without sending the file list to the model.',
   inputSchema: schema(),
   annotations: { readOnlyHint: true },
   _meta: {
     ui: { resourceUri: uri },
     'com.google.antigravity/ui': {
       entrypoints: [
-        { type: 'global', title: 'Favoritos' },
-        { type: 'aux_pane', title: 'Favoritos' }
+        { type: 'global', title: 'Favorites' },
+        { type: 'aux_pane', title: 'Favorites' }
       ]
     }
   }
@@ -73,36 +73,37 @@ const publicTools = [openLibraryTool, openFavoritesTool];
 const appTools = [
   helper(
     'list_files',
-    'Lista metadados locais das pastas cadastradas.',
+    'Lists local file metadata from registered folders.',
     schema({ query: str, rootId: str, project: str, type: str, sort: str, page: num, pageSize: num, refresh: bool })
   ),
-  helper('pick_folder', 'Abre um seletor nativo de pastas, exigindo escolha do usuario.', schema({ name: str }), false),
+  helper('pick_folder', 'Opens a native folder picker dialog requiring user selection.', schema({ name: str }), false),
   helper(
     'rename_folder',
-    'Altera o nome exibido de uma pasta cadastrada na biblioteca, sem renomear a pasta no disco.',
+    'Updates the display alias of a registered folder in the library without renaming it on disk.',
     schema({ id: str, name: str }, ['id', 'name']),
     false
   ),
-  helper('remove_folder', 'Remove somente o cadastro da pasta, sem apagar arquivos.', schema({ id: str }, ['id']), false),
-  helper('set_favorite', 'Altera um favorito local.', schema({ id: str, value: bool }, ['id', 'value']), false),
+  helper('remove_folder', 'Removes only the folder registration without deleting any files.', schema({ id: str }, ['id']), false),
+  helper('set_favorite', 'Toggles a local favorite.', schema({ id: str, value: bool }, ['id', 'value']), false),
   helper(
     'set_favorites_batch',
-    'Altera favoritos em lote.',
+    'Updates favorites in batch.',
     schema({ ids: { type: 'array', items: str }, value: bool }, ['ids', 'value']),
     false
   ),
-  helper('get_preview', 'Retorna previa de um arquivo catalogado.', schema({ id: str, small: bool }, ['id'])),
-  helper('reveal_file', 'Localiza o arquivo no Explorer do Windows.', schema({ id: str }, ['id']), false),
-  helper('open_external', 'Solicita abertura de documento ou midia no Windows.', schema({ id: str }, ['id']), false),
-  helper('get_appearance', 'Le as preferencias visuais locais.', schema()),
+  helper('get_preview', 'Returns a preview for a cataloged file.', schema({ id: str, small: bool }, ['id'])),
+  helper('reveal_file', 'Reveals the file in Windows Explorer.', schema({ id: str }, ['id']), false),
+  helper('open_external', 'Requests opening a document or media file in Windows.', schema({ id: str }, ['id']), false),
+  helper('get_appearance', 'Reads local appearance and language preferences.', schema()),
   helper(
     'set_appearance',
-    'Salva as preferencias visuais locais.',
+    'Saves local appearance and language preferences.',
     schema(
       {
         theme: { type: 'string', enum: ['host', 'light', 'dark'] },
         accent: { type: 'string', pattern: '^(auto|#[0-9a-fA-F]{6})$' },
-        density: { type: 'string', enum: ['comfortable', 'compact'] }
+        density: { type: 'string', enum: ['comfortable', 'compact'] },
+        lang: { type: 'string', enum: ['en', 'pt-BR', 'es'] }
       },
       ['theme', 'accent', 'density']
     ),
@@ -113,7 +114,7 @@ const appTools = [
 const allTools = [...publicTools, ...appTools];
 let supportsUi = false;
 
-const response = (data, text = 'Operacao concluida na biblioteca.') => ({
+const response = (data, text = 'Operation completed in Antigravity Library.') => ({
   content: [{ type: 'text', text }],
   structuredContent: data
 });
@@ -137,16 +138,16 @@ async function call(name, a) {
     const initialFilter = sanitizeFilter(a);
     return response(
       { ready: true, initialFilter },
-      'Antigravity Library: abra a Biblioteca no menu Plugins ou no painel lateral do Antigravity.'
+      'Antigravity Library: open Library from the Plugins sidebar or the conversation side pane.'
     );
   }
   if (name === 'open_favorites') {
     return response(
       { ready: true, initialFilter: { type: 'favorites' } },
-      'Antigravity Library: favoritos abertos na Biblioteca.'
+      'Antigravity Library: Favorites opened in Library.'
     );
   }
-  if (!supportsUi) throw Error('As operacoes de arquivos exigem um cliente MCP Apps.');
+  if (!supportsUi) throw Error('File operations require an MCP Apps client.');
   switch (name) {
     case 'get_appearance':
       return response(await lib.getAppearance());
@@ -171,7 +172,7 @@ async function call(name, a) {
     case 'open_external':
       return response(await lib.locate(a.id, true));
     default:
-      throw Error('Ferramenta desconhecida.');
+      throw Error('Unknown tool.');
   }
 }
 
@@ -189,7 +190,7 @@ async function handle(m) {
             ? p.protocolVersion
             : '2025-11-25',
           capabilities: { tools: {}, resources: {} },
-          serverInfo: { name: 'antigravity-library', version: '0.3.0' }
+          serverInfo: { name: 'antigravity-library', version: '0.4.0' }
         };
         break;
       case 'ping':
@@ -205,7 +206,7 @@ async function handle(m) {
               uri,
               name: 'Antigravity Library',
               mimeType: 'text/html;profile=mcp-app',
-              description: 'Interface local da biblioteca de projetos e artefatos.',
+              description: 'Local project and artifact library UI.',
               _meta: { ui: { prefersBorder: false } }
             }
           ]
@@ -216,8 +217,8 @@ async function handle(m) {
           resourceTemplates: [
             {
               uriTemplate: 'library://file/{id}',
-              name: 'Arquivo da Biblioteca',
-              description: 'Lê um arquivo catalogado e anexado ao contexto pelo usuário.',
+              name: 'Library File',
+              description: 'Reads a cataloged file attached to chat context by the user.',
               mimeType: 'application/octet-stream'
             }
           ]
